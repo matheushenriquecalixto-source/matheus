@@ -3,214 +3,487 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sobrevivência Selvagem</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Survival World</title>
 <style>
-* { box-sizing: border-box; }
-body {
-    margin: 0;
-    background: #17251b;
-    color: white;
-    font-family: Arial, sans-serif;
-    text-align: center;
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101914;color:white;
+ font-family:Arial,sans-serif;overflow:hidden
 }
-header {
-    background: #294b32;
-    padding: 15px;
+#game{
+ display:block;width:100vw;height:72vh;
+ background:#527c45;image-rendering:pixelated
 }
-h1 { margin: 5px; }
-.status {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 15px;
+#hud{
+ position:absolute;top:10px;left:10px;
+ background:#111cddd9;padding:12px;
+ border-radius:12px;line-height:1.8;
+ font-size:13px
 }
-.stat {
-    background: #304c38;
-    padding: 12px;
-    border-radius: 10px;
+#inventory{
+ position:absolute;right:10px;top:10px;
+ background:#111cddd9;padding:12px;
+ border-radius:12px;font-size:13px
 }
-#game {
-    background: #567b45;
-    max-width: 650px;
-    margin: 10px auto;
-    padding: 25px;
-    border: 5px solid #354b30;
-    border-radius: 15px;
+#controls{
+ position:absolute;bottom:15px;left:0;right:0;
+ display:flex;justify-content:space-between;
+ padding:10px;pointer-events:none
 }
-button {
-    background: #bd873f;
-    border: none;
-    padding: 13px;
-    margin: 5px;
-    border-radius: 8px;
-    color: white;
-    font-weight: bold;
-    cursor: pointer;
+.pad,.actions{pointer-events:auto}
+button{
+ background:#344d38;color:white;border:2px solid #78966e;
+ padding:13px;border-radius:10px;margin:3px;
+ font-weight:bold;touch-action:none
 }
-button:hover { background: #e0a34c; }
-#log {
-    background: #18251c;
-    padding: 12px;
-    margin-top: 15px;
-    border-radius: 8px;
-    min-height: 70px;
+button:active{background:#8aab61}
+#message{
+ position:absolute;top:45%;left:50%;
+ transform:translate(-50%,-50%);
+ background:#101a;color:white;
+ padding:15px;border-radius:10px;
+ display:none;text-align:center
+}
+#bar{
+ position:absolute;top:0;left:0;height:4px;
+ background:#f0d35c;width:0
 }
 </style>
 </head>
 <body>
 
-<header>
-<h1>🌲 SOBREVIVÊNCIA SELVAGEM</h1>
-<p>Sobreviva o máximo de dias possível!</p>
-</header>
+<canvas id="game"></canvas>
+<div id="bar"></div>
 
-<div class="status">
-    <div class="stat">❤️ Vida: <span id="vida">100</span></div>
-    <div class="stat">🍖 Fome: <span id="fome">100</span></div>
-    <div class="stat">💧 Sede: <span id="sede">100</span></div>
-    <div class="stat">🌳 Madeira: <span id="madeira">0</span></div>
-    <div class="stat">🪨 Pedra: <span id="pedra">0</span></div>
+<div id="hud">
+ <b>🌲 SURVIVAL WORLD</b><br>
+ ❤️ Vida: <span id="hp">100</span><br>
+ 🍖 Fome: <span id="hunger">100</span><br>
+ 💧 Sede: <span id="thirst">100</span><br>
+ ⚡ Energia: <span id="energy">100</span><br>
+ ☀️ Dia: <span id="day">1</span><br>
+ 🕒 <span id="clock">08:00</span>
 </div>
 
-<div id="game">
-    <h2 id="dia">☀️ Dia 1</h2>
-    <h3>🌳 Floresta misteriosa</h3>
-    <p>Explore, colete recursos e tente sobreviver!</p>
+<div id="inventory">
+ <b>🎒 INVENTÁRIO</b><br>
+ 🌳 Madeira: <span id="wood">0</span><br>
+ 🪨 Pedra: <span id="stone">0</span><br>
+ 🍎 Comida: <span id="food">3</span><br>
+ 🔥 Fogueiras: <span id="fire">0</span>
+</div>
 
-    <button onclick="coletarMadeira()">🌳 Coletar madeira</button>
-    <button onclick="coletarPedra()">🪨 Coletar pedra</button>
-    <button onclick="caçar()">🐗 Caçar</button>
-    <button onclick="beber()">💧 Beber água</button>
-    <button onclick="comer()">🍖 Comer</button>
-    <button onclick="dormir()">🌙 Dormir</button>
-    <button onclick="construir()">🏠 Construir abrigo</button>
+<div id="message"></div>
 
-    <div id="log">Bem-vindo! Sua aventura começou.</div>
+<div id="controls">
+ <div class="pad">
+  <div><button id="up">⬆️</button></div>
+  <button id="left">⬅️</button>
+  <button id="down">⬇️</button>
+  <button id="right">➡️</button>
+ </div>
+ <div class="actions">
+  <button onclick="gather()">✋ COLETAR</button>
+  <button onclick="attack()">⚔️ ATACAR</button>
+  <button onclick="eat()">🍎 COMER</button>
+  <button onclick="craft()">🔥 FOGUEIRA</button>
+ </div>
 </div>
 
 <script>
-let vida = 100;
-let fome = 100;
-let sede = 100;
-let madeira = 0;
-let pedra = 0;
-let comida = 0;
-let dia = 1;
-let abrigo = false;
-let morto = false;
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
 
-function atualizar() {
-    document.getElementById("vida").textContent = vida;
-    document.getElementById("fome").textContent = fome;
-    document.getElementById("sede").textContent = sede;
-    document.getElementById("madeira").textContent = madeira;
-    document.getElementById("pedra").textContent = pedra;
-    document.getElementById("dia").textContent = "☀️ Dia " + dia;
+function resize(){
+ canvas.width=innerWidth;
+ canvas.height=innerHeight*.72;
+}
+resize();
+addEventListener("resize",resize);
 
-    if (vida <= 0) {
-        vida = 0;
-        morto = true;
-        mensagem("💀 Você morreu! Sobreviveu até o dia " + dia + ".");
-    }
+const W=2200,H=2200;
+const keys={};
+let gameOver=false;
+let time=8;
+let day=1;
+let last=0;
+let survivalTimer=0;
+
+const player={
+ x:W/2,y:H/2,
+ hp:100,hunger:100,thirst:100,
+ energy:100,speed:190,
+ wood:0,stone:0,food:3,fire:0
+};
+
+const objects=[];
+const zombies=[];
+
+function random(min,max){
+ return Math.random()*(max-min)+min;
 }
 
-function mensagem(texto) {
-    document.getElementById("log").textContent = texto;
-    atualizar();
+// Gerar floresta
+for(let i=0;i<180;i++){
+ objects.push({
+  x:random(50,W-50),
+  y:random(50,H-50),
+  type:"tree",
+  size:random(18,28)
+ });
 }
 
-function verificar() {
-    if (morto) {
-        mensagem("Você está morto. Reinicie o jogo para tentar novamente.");
-        return false;
-    }
-    return true;
+for(let i=0;i<100;i++){
+ objects.push({
+  x:random(50,W-50),
+  y:random(50,H-50),
+  type:"rock",
+  size:random(12,19)
+ });
 }
 
-function custo() {
-    fome = Math.max(0, fome - 5);
-    sede = Math.max(0, sede - 7);
-
-    if (fome === 0) vida -= 5;
-    if (sede === 0) vida -= 8;
-    atualizar();
+for(let i=0;i<35;i++){
+ objects.push({
+  x:random(50,W-50),
+  y:random(50,H-50),
+  type:"berry",
+  size:13
+ });
 }
 
-function coletarMadeira() {
-    if (!verificar()) return;
-    madeira += Math.floor(Math.random() * 4) + 2;
-    custo();
-    mensagem("🌳 Você coletou madeira!");
+function spawnZombie(){
+ let angle=random(0,Math.PI*2);
+ zombies.push({
+  x:player.x+Math.cos(angle)*random(350,500),
+  y:player.y+Math.sin(angle)*random(350,500),
+  hp:40,
+  speed:random(35,65),
+  attack:0
+ });
 }
 
-function coletarPedra() {
-    if (!verificar()) return;
-    pedra += Math.floor(Math.random() * 3) + 1;
-    custo();
-    mensagem("🪨 Você encontrou pedras!");
+for(let i=0;i<8;i++)spawnZombie();
+
+function dist(a,b){
+ return Math.hypot(a.x-b.x,a.y-b.y);
 }
 
-function caçar() {
-    if (!verificar()) return;
-    if (Math.random() > 0.3) {
-        comida += 2;
-        mensagem("🐗 Você conseguiu caçar e ganhou 2 comidas!");
-    } else {
-        vida -= 10;
-        mensagem("🐗 O animal atacou você! Perdeu 10 de vida.");
-    }
-    custo();
+function message(text){
+ const el=document.getElementById("message");
+ el.innerText=text;
+ el.style.display="block";
+ setTimeout(()=>el.style.display="none",1800);
 }
 
-function comer() {
-    if (!verificar()) return;
-    if (comida > 0) {
-        comida--;
-        fome = Math.min(100, fome + 30);
-        mensagem("🍖 Você comeu! Comida restante: " + comida);
-    } else {
-        mensagem("Você não tem comida! Vá caçar.");
-    }
+function updateHUD(){
+ for(const id of ["hp","hunger","thirst","energy","wood","stone","food","fire"]){
+  const key={
+   hp:"hp",hunger:"hunger",thirst:"thirst",
+   energy:"energy",wood:"wood",stone:"stone",
+   food:"food",fire:"fire"
+  }[id];
+  document.getElementById(id).innerText=Math.floor(player[key]);
+ }
+ document.getElementById("day").innerText=day;
+ document.getElementById("clock").innerText=
+  String(Math.floor(time)).padStart(2,"0")+":00";
 }
 
-function beber() {
-    if (!verificar()) return;
-    sede = Math.min(100, sede + 35);
-    mensagem("💧 Você encontrou água e matou sua sede!");
+function nearest(){
+ return objects
+ .filter(o=>dist(player,o)<65)
+ .sort((a,b)=>dist(player,a)-dist(player,b))[0];
 }
 
-function dormir() {
-    if (!verificar()) return;
-    dia++;
-    fome = Math.max(0, fome - 15);
-    sede = Math.max(0, sede - 20);
+function gather(){
+ if(gameOver)return;
+ let obj=nearest();
+ if(!obj){
+  message("Nenhum recurso próximo!");
+  return;
+ }
 
-    if (!abrigo && Math.random() > 0.5) {
-        vida -= 15;
-        mensagem("🌙 Um animal atacou você durante a noite!");
-    } else {
-        vida = Math.min(100, vida + 15);
-        mensagem("🌙 Você descansou e recuperou 15 de vida!");
-    }
-
-    atualizar();
+ if(obj.type==="tree"){
+  player.wood+=3;
+  message("🌳 +3 madeiras!");
+ }else if(obj.type==="rock"){
+  player.stone+=2;
+  message("🪨 +2 pedras!");
+ }else{
+  player.food+=2;
+  message("🍎 +2 frutas!");
+ }
+ objects.splice(objects.indexOf(obj),1);
+ player.energy=Math.max(0,player.energy-3);
+ updateHUD();
 }
 
-function construir() {
-    if (!verificar()) return;
-    if (madeira >= 10 && pedra >= 5) {
-        madeira -= 10;
-        pedra -= 5;
-        abrigo = true;
-        mensagem("🏠 Seu abrigo foi construído! Agora você está mais protegido.");
-    } else {
-        mensagem("Você precisa de 10 madeiras e 5 pedras!");
-    }
+function eat(){
+ if(gameOver)return;
+ if(player.food<=0){
+  message("Você não tem comida!");
+  return;
+ }
+ player.food--;
+ player.hunger=Math.min(100,player.hunger+30);
+ player.energy=Math.min(100,player.energy+10);
+ updateHUD();
+ message("Você comeu uma fruta!");
 }
 
-atualizar();
+function craft(){
+ if(gameOver)return;
+ if(player.wood<5||player.stone<3){
+  message("Precisa de 5 madeiras e 3 pedras!");
+  return;
+ }
+ player.wood-=5;
+ player.stone-=3;
+ player.fire++;
+ message("🔥 Fogueira construída!");
+ updateHUD();
+}
+
+function attack(){
+ if(gameOver)return;
+ if(player.energy<5){
+  message("Sem energia para atacar!");
+  return;
+ }
+ let z=zombies.find(z=>dist(player,z)<85);
+ if(!z){
+  message("Nenhum zumbi por perto!");
+  return;
+ }
+ z.hp-=25;
+ player.energy-=5;
+ if(z.hp<=0){
+  zombies.splice(zombies.indexOf(z),1);
+  message("🧟 Zumbi derrotado!");
+  if(Math.random()<.6)player.food++;
+  spawnZombie();
+ }else{
+  message("⚔️ Você acertou o zumbi!");
+ }
+ updateHUD();
+}
+
+function endGame(){
+ gameOver=true;
+ message("💀 FIM DE JOGO! Dia "+day);
+}
+
+function update(dt){
+ if(gameOver)return;
+
+ let dx=0,dy=0;
+ if(keys["w"]||keys["ArrowUp"]||keys.up)dy--;
+ if(keys["s"]||keys["ArrowDown"]||keys.down)dy++;
+ if(keys["a"]||keys["ArrowLeft"]||keys.left)dx--;
+ if(keys["d"]||keys["ArrowRight"]||keys.right)dx++;
+
+ if(dx&&dy){
+  dx*=.707;dy*=.707;
+ }
+
+ let speed=player.speed*(player.energy<10?.6:1);
+ player.x=Math.max(15,Math.min(W-15,player.x+dx*speed*dt));
+ player.y=Math.max(15,Math.min(H-15,player.y+dy*speed*dt));
+
+ // Relógio
+ time+=dt*.65;
+ if(time>=24){
+  time=0;
+  day++;
+  message("☀️ Um novo dia começou!");
+ }
+
+ // Fome e sede
+ survivalTimer+=dt;
+ if(survivalTimer>=5){
+  survivalTimer=0;
+  player.hunger=Math.max(0,player.hunger-.8);
+  player.thirst=Math.max(0,player.thirst-1.2);
+
+  if(player.hunger===0)player.hp-=2;
+  if(player.thirst===0)player.hp-=3;
+
+  if(player.energy<100)player.energy=Math.min(100,player.energy+1);
+  updateHUD();
+ }
+
+ // Zumbis perseguem jogador
+ zombies.forEach(z=>{
+  let d=dist(player,z);
+  if(d<400){
+   let vx=(player.x-z.x)/(d||1);
+   let vy=(player.y-z.y)/(d||1);
+   z.x+=vx*z.speed*dt;
+   z.y+=vy*z.speed*dt;
+  }
+  if(d<28){
+   z.attack+=dt;
+   if(z.attack>1.1){
+    player.hp-=8;
+    z.attack=0;
+    updateHUD();
+   }
+  }
+ });
+
+ // Noite aumenta a quantidade de inimigos
+ if(time>=19&&time<19+dt*.65&&zombies.length<20){
+  spawnZombie();
+  message("🌙 A noite chegou! Cuidado!");
+ }
+
+ if(player.hp<=0)endGame();
+}
+
+// Desenho do mapa
+function draw(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ let camX=player.x-canvas.width/2;
+ let camY=player.y-canvas.height/2;
+
+ ctx.save();
+ ctx.translate(-camX,-camY);
+
+ ctx.fillStyle="#527b45";
+ ctx.fillRect(0,0,W,H);
+
+ // Grama
+ for(let x=0;x<W;x+=80){
+  for(let y=0;y<H;y+=80){
+   ctx.fillStyle=(x+y)%160===0?"#587f49":"#547b45";
+   ctx.fillRect(x,y,80,80);
+  }
+ }
+
+ // Objetos
+ objects.forEach(o=>{
+  if(o.type==="tree"){
+   ctx.fillStyle="#67452c";
+   ctx.fillRect(o.x-5,o.y,10,25);
+   ctx.fillStyle="#1d572e";
+   ctx.beginPath();
+   ctx.arc(o.x,o.y-5,o.size,0,Math.PI*2);
+   ctx.fill();
+   ctx.fillStyle="#367c3e";
+   ctx.beginPath();
+   ctx.arc(o.x-7,o.y-10,o.size*.55,0,Math.PI*2);
+   ctx.fill();
+  }else if(o.type==="rock"){
+   ctx.fillStyle="#969b98";
+   ctx.beginPath();
+   ctx.arc(o.x,o.y,o.size,0,Math.PI*2);
+   ctx.fill();
+  }else{
+   ctx.fillStyle="#d94d55";
+   ctx.beginPath();
+   ctx.arc(o.x,o.y,8,0,Math.PI*2);
+   ctx.fill();
+   ctx.fillStyle="#387b38";
+   ctx.fillRect(o.x-2,o.y-12,4,6);
+  }
+ });
+
+ // Fogueiras
+ // As fogueiras ficam registradas no mundo
+ if(!window.fires)window.fires=[];
+ window.fires.forEach(f=>{
+  ctx.fillStyle="#d84c20";
+  ctx.beginPath();
+  ctx.arc(f.x,f.y,14,0,Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle="#ffcc43";
+  ctx.beginPath();
+  ctx.arc(f.x,f.y,7,0,Math.PI*2);
+  ctx.fill();
+ });
+
+ // Zumbis
+ zombies.forEach(z=>{
+  ctx.fillStyle="#a5c55a";
+  ctx.beginPath();
+  ctx.arc(z.x,z.y,15,0,Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle="red";
+  ctx.fillRect(z.x-7,z.y-4,4,4);
+  ctx.fillRect(z.x+4,z.y-4,4,4);
+ });
+
+ // Jogador
+ ctx.fillStyle="#263fbd";
+ ctx.beginPath();
+ ctx.arc(player.x,player.y,15,0,Math.PI*2);
+ ctx.fill();
+ ctx.fillStyle="#ffe0b0";
+ ctx.beginPath();
+ ctx.arc(player.x,player.y-3,8,0,Math.PI*2);
+ ctx.fill();
+
+ // Barra de vida
+ ctx.fillStyle="#222";
+ ctx.fillRect(player.x-20,player.y-28,40,5);
+ ctx.fillStyle="#e53935";
+ ctx.fillRect(player.x-20,player.y-28,40*player.hp/100,5);
+
+ ctx.restore();
+
+ // Escurecer durante a noite
+ if(time>=19||time<6){
+  let darkness=time>=19?(time-19)/5:(6-time)/6;
+  ctx.fillStyle=`rgba(5,10,35,${Math.min(.65,darkness*.65)})`;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+ }
+
+ document.getElementById("bar").style.width=(time/24*100)+"%";
+}
+
+function loop(timestamp){
+ let dt=Math.min((timestamp-last)/1000||0,.05);
+ last=timestamp;
+ update(dt);
+ draw();
+ requestAnimationFrame(loop);
+}
+
+// Teclado
+addEventListener("keydown",e=>{
+ keys[e.key.toLowerCase()]=true;
+ if(e.code==="Space")attack();
+ if(e.key.toLowerCase()==="e")gather();
+ if(e.key.toLowerCase()==="c")craft();
+ if(e.key.toLowerCase()==="f")eat();
+});
+addEventListener("keyup",e=>{
+ keys[e.key.toLowerCase()]=false;
+});
+
+// Controles para celular
+["up","down","left","right"].forEach(k=>{
+ const el=document.getElementById(k);
+ el.addEventListener("pointerdown",e=>{
+  e.preventDefault();keys[k]=true;
+ });
+ ["pointerup","pointercancel","pointerleave"].forEach(ev=>{
+  el.addEventListener(ev,()=>keys[k]=false);
+ });
+});
+
+const originalCraft=craft;
+craft=function(){
+ originalCraft();
+ if(!gameOver&&player.fire>window.fires.length){
+  window.fires.push({x:player.x,y:player.y});
+ }
+};
+
+updateHUD();
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
