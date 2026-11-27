@@ -1,1 +1,265 @@
 
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sobrevivência Selvagem</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #17251b;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+}
+
+header {
+    background: #101a13;
+    padding: 20px;
+}
+
+h1 {
+    color: #72df75;
+}
+
+#game {
+    position: relative;
+    max-width: 900px;
+    height: 450px;
+    margin: 20px auto;
+    background: linear-gradient(#477c45, #244b2b);
+    border: 4px solid #111;
+    overflow: hidden;
+}
+
+#player {
+    position: absolute;
+    width: 35px;
+    height: 45px;
+    background: #3498db;
+    border: 2px solid white;
+    border-radius: 8px;
+    left: 50%;
+    top: 50%;
+}
+
+.tree {
+    position: absolute;
+    font-size: 35px;
+}
+
+#enemy {
+    position: absolute;
+    font-size: 35px;
+    left: 100px;
+    top: 100px;
+}
+
+.hud {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 15px;
+}
+
+.stat {
+    background: #263c2a;
+    padding: 12px;
+    border-radius: 8px;
+}
+
+button {
+    background: #369c50;
+    color: white;
+    border: none;
+    padding: 12px 18px;
+    margin: 5px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #51c76d;
+}
+
+#messages {
+    margin: 15px;
+    color: #ffe58a;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🌲 SOBREVIVÊNCIA SELVAGEM</h1>
+    <p>Sobreviva o máximo de dias possível!</p>
+</header>
+
+<div class="hud">
+    <div class="stat">❤️ Vida: <span id="life">100</span></div>
+    <div class="stat">🍖 Fome: <span id="hunger">100</span></div>
+    <div class="stat">💧 Sede: <span id="thirst">100</span></div>
+    <div class="stat">🪵 Madeira: <span id="wood">0</span></div>
+    <div class="stat">🪨 Pedra: <span id="stone">0</span></div>
+    <div class="stat">📅 Dia: <span id="day">1</span></div>
+</div>
+
+<div id="game">
+    <div id="player"></div>
+    <div id="enemy">🧟</div>
+    <div class="tree" style="left:100px;top:80px">🌳</div>
+    <div class="tree" style="left:250px;top:300px">🌲</div>
+    <div class="tree" style="left:700px;top:100px">🌳</div>
+    <div class="tree" style="left:550px;top:320px">🌲</div>
+</div>
+
+<div>
+    <button onclick="collectWood()">🪵 Coletar madeira</button>
+    <button onclick="collectStone()">🪨 Coletar pedra</button>
+    <button onclick="eat()">🍖 Comer</button>
+    <button onclick="drink()">💧 Beber água</button>
+    <button onclick="attack()">⚔️ Atacar</button>
+    <button onclick="build()">🏕️ Construir abrigo</button>
+</div>
+
+<div id="messages">Bem-vindo! Sobreviva na floresta!</div>
+
+<script>
+let life = 100;
+let hunger = 100;
+let thirst = 100;
+let wood = 0;
+let stone = 0;
+let day = 1;
+let enemyLife = 100;
+
+const player = document.getElementById("player");
+const enemy = document.getElementById("enemy");
+const game = document.getElementById("game");
+
+let x = 430;
+let y = 210;
+let speed = 10;
+
+function update() {
+    document.getElementById("life").textContent = life;
+    document.getElementById("hunger").textContent = hunger;
+    document.getElementById("thirst").textContent = thirst;
+    document.getElementById("wood").textContent = wood;
+    document.getElementById("stone").textContent = stone;
+    document.getElementById("day").textContent = day;
+
+    player.style.left = x + "px";
+    player.style.top = y + "px";
+
+    if (life <= 0) {
+        life = 0;
+        message("💀 Você morreu! Atualize a página para jogar novamente.");
+        document.onkeydown = null;
+    }
+}
+
+document.addEventListener("keydown", function(e) {
+    if (life <= 0) return;
+
+    if (e.key === "ArrowUp" || e.key === "w") y -= speed;
+    if (e.key === "ArrowDown" || e.key === "s") y += speed;
+    if (e.key === "ArrowLeft" || e.key === "a") x -= speed;
+    if (e.key === "ArrowRight" || e.key === "d") x += speed;
+
+    x = Math.max(0, Math.min(x, game.clientWidth - 35));
+    y = Math.max(0, Math.min(y, game.clientHeight - 45));
+
+    update();
+});
+
+function message(text) {
+    document.getElementById("messages").textContent = text;
+}
+
+function collectWood() {
+    wood += 3;
+    message("Você coletou 3 madeiras!");
+    update();
+}
+
+function collectStone() {
+    stone += 2;
+    message("Você coletou 2 pedras!");
+    update();
+}
+
+function eat() {
+    if (hunger >= 100) return message("Você não está com fome!");
+    hunger = Math.min(100, hunger + 30);
+    message("Você comeu e recuperou fome!");
+    update();
+}
+
+function drink() {
+    if (thirst >= 100) return message("Você não está com sede!");
+    thirst = Math.min(100, thirst + 30);
+    message("Você bebeu água!");
+    update();
+}
+
+function attack() {
+    enemyLife -= 25;
+
+    if (enemyLife <= 0) {
+        enemy.style.display = "none";
+        message("Você derrotou o zumbi!");
+    } else {
+        message("Você atacou o zumbi! Vida dele: " + enemyLife);
+    }
+}
+
+function build() {
+    if (wood >= 10 && stone >= 5) {
+        wood -= 10;
+        stone -= 5;
+        life = Math.min(100, life + 30);
+        message("🏕️ Abrigo construído! Você recuperou 30 de vida.");
+        update();
+    } else {
+        message("Você precisa de 10 madeiras e 5 pedras!");
+    }
+}
+
+setInterval(() => {
+    if (life <= 0) return;
+
+    hunger = Math.max(0, hunger - 2);
+    thirst = Math.max(0, thirst - 3);
+
+    if (hunger === 0 || thirst === 0) {
+        life = Math.max(0, life - 5);
+        message("⚠️ Você precisa comer e beber água!");
+    }
+
+    update();
+}, 5000);
+
+setInterval(() => {
+    if (life <= 0) return;
+    day++;
+    message("☀️ Um novo dia começou! Dia " + day);
+    update();
+}, 60000);
+
+update();
+</script>
+
+</body>
+</html>
+
